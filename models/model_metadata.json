@@ -1,0 +1,58 @@
+{
+  "model_name": "RandomForest_v1",
+  "model_type": "RandomForestClassifier",
+  "training_date": "2025-12-08 00:46:17",
+  "training_time_seconds": 0.430851,
+  "n_estimators": 200,
+  "max_depth": 15,
+  "features": [
+    "pH_Value",
+    "Inflammation_Level",
+    "Occult_Blood",
+    "Age",
+    "Bristol_Score"
+  ],
+  "classes": [
+    "Type_III_Fermentation_Deficit",
+    "Type_II_Immune_Active",
+    "Type_IV_Severe_Dysbiosis",
+    "Type_I_Perfect"
+  ],
+  "training_samples": 40000,
+  "test_samples": 10000,
+  "train_accuracy": 1.0,
+  "test_accuracy": 1.0,
+  "class_performance": {
+    "Type_III_Fermentation_Deficit": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2685
+    },
+    "Type_II_Immune_Active": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 2189
+    },
+    "Type_IV_Severe_Dysbiosis": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 364
+    },
+    "Type_I_Perfect": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 4762
+    }
+  },
+  "feature_importance": {
+    "pH_Value": 0.4575940354260425,
+    "Inflammation_Level": 0.24678089195115446,
+    "Occult_Blood": 0.04509867596162976,
+    "Age": 0.00136968165135091,
+    "Bristol_Score": 0.24915671500982245
+  }
+}

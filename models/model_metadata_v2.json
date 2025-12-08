@@ -1,0 +1,72 @@
+{
+  "model_name": "RandomForest_v2_tuned",
+  "model_type": "RandomForestClassifier",
+  "training_date": "2025-12-08 00:38:35",
+  "tuning_method": "RandomizedSearchCV",
+  "search_iterations": 30,
+  "search_duration_seconds": 73.596743,
+  "best_params": {
+    "bootstrap": false,
+    "max_depth": 24,
+    "max_features": "log2",
+    "min_samples_leaf": 9,
+    "min_samples_split": 8,
+    "n_estimators": 101
+  },
+  "features": [
+    "pH_Value",
+    "Inflammation_Level",
+    "Occult_Blood",
+    "Age",
+    "Bristol_Score"
+  ],
+  "classes": [
+    "Type_III_Fermentation_Deficit",
+    "Type_II_Immune_Active",
+    "Type_IV_Severe_Dysbiosis",
+    "Type_I_Perfect"
+  ],
+  "training_samples": 7712,
+  "test_samples": 1000,
+  "cross_val_f1_weighted": 0.9976625724843362,
+  "test_accuracy": 1.0,
+  "class_performance": {
+    "Type_III_Fermentation_Deficit": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 263
+    },
+    "Type_II_Immune_Active": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 219
+    },
+    "Type_IV_Severe_Dysbiosis": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 36
+    },
+    "Type_I_Perfect": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 482
+    }
+  },
+  "feature_importance": {
+    "pH_Value": 0.4610985235241831,
+    "Inflammation_Level": 0.26046447644248205,
+    "Occult_Blood": 0.034112943561171595,
+    "Age": 0.007708719313901799,
+    "Bristol_Score": 0.2366153371582614
+  },
+  "baseline_comparison": {
+    "baseline_accuracy": 0.998,
+    "tuned_accuracy": 1.0,
+    "improvement": 0.0020000000000000018,
+    "improvement_percentage": 0.20040080160320656
+  }
+}
