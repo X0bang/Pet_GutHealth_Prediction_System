@@ -10,11 +10,8 @@ __pycache__/
 *.ipynb_checkpoints
 
 # 数据文件（大文件不上传Git）
-data/raw/*.csv
-data/processed/*.csv
 
 # 模型文件（太大）
-models/*.pkl
 
 # 输出文件
 outputs/figures/*.png
