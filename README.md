@@ -122,6 +122,89 @@ fubei_cup/
 └── scripts/                                  # 工具脚本
 ```
 
+
+```
+
+fubei_cup/
+│
+├── backend/                      # Django 后端项目
+│   ├── manage.py                 # Django 管理脚本
+│   ├── config/                   # Django 配置
+│   │   ├── __init__.py
+│   │   ├── settings.py           # Django 设置
+│   │   ├── urls.py               # 主路由
+│   │   └── wsgi.py
+│   │
+│   ├── apps/                     # Django 应用
+│   │   ├── users/                # 用户管理
+│   │   │   ├── models.py         # User 模型
+│   │   │   ├── views.py          # 用户API视图
+│   │   │   ├── serializers.py    # 序列化器
+│   │   │   └── urls.py
+│   │   │
+│   │   ├── pets/                 # 宠物管理
+│   │   │   ├── models.py         # Pet 模型
+│   │   │   ├── views.py
+│   │   │   ├── serializers.py
+│   │   │   └── urls.py
+│   │   │
+│   │   └── predictions/          # 预测管理
+│   │       ├── models.py         # Prediction 模型
+│   │       ├── views.py          # 预测API视图
+│   │       ├── serializers.py
+│   │       ├── urls.py
+│   │       └── services.py       # 模型调用服务 ⭐
+│   │
+│   ├── ml_models/                # 模型服务层
+│   │   ├── __init__.py
+│   │   ├── predictor.py          # 封装模型调用
+│   │   └── utils.py              # 工具函数
+│   │
+│   ├── media/                    # 用户上传文件/生成的图片
+│   │   └── radar_charts/         # 雷达图保存
+│   │
+│   ├── db.sqlite3                # SQLite 数据库
+│   └── requirements.txt          # Python 依赖
+│
+├── frontend/                     # React 前端项目
+│   ├── public/
+│   │   └── index.html
+│   ├── src/
+│   │   ├── components/           # React 组件
+│   │   │   ├── PredictionForm/   # 预测表单
+│   │   │   ├── ResultDisplay/    # 结果展示
+│   │   │   ├── HistoryList/      # 历史记录
+│   │   │   └── RadarChart/       # 雷达图
+│   │   │
+│   │   ├── pages/                # 页面
+│   │   │   ├── Home.jsx          # 主页
+│   │   │   ├── History.jsx       # 历史页
+│   │   │   └── Statistics.jsx    # 统计页
+│   │   │
+│   │   ├── services/             # API 调用
+│   │   │   └── api.js            # axios 封装
+│   │   │
+│   │   ├── App.jsx               # 主应用
+│   │   └── index.js              # 入口
+│   │
+│   ├── package.json              # npm 依赖
+│   └── .env                      # 环境变量
+│
+├── src/                          # 原有的核心代码（不动）
+│   ├── complete_predictor.py     # 保持原样
+│   ├── health_score_calculator.py
+│   └── radar_chart_plotter.py
+│
+├── models/                       # ML 模型文件（不动）
+│   ├── random_forest_v2_tuned.pkl
+│   └── scaler_v2.pkl
+│
+├── data/                         # 数据（不动）
+├── notebooks/                    # 笔记本（不动）
+└── README.md
+
+```
+
 ---
 
 ## 🚀 快速开始
