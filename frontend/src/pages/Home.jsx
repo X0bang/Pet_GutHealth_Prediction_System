@@ -7,14 +7,20 @@ import { predict } from '../services/api';
 const Home = () => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
 
   const handlePredict = async (data) => {
     setLoading(true);
     try {
       const response = await predict(data);
-      setResult(response);
-      setSnackbar({ open: true, message: '评估成功！', severity: 'success' });
+      
+      // 关键修复：使用 response.data
+      if (response.success && response.data) {
+        setResult(response.data);
+        setSnackbar({ open: true, message: '评估成功！', severity: 'success' });
+      } else {
+        throw new Error(response.message || '评估失败');
+      }
     } catch (error) {
       setSnackbar({ open: true, message: '评估失败: ' + error.message, severity: 'error' });
     } finally {

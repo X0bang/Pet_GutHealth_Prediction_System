@@ -362,3 +362,44 @@ class PetHealthPredictor:
             print(f"\n📈 雷达图已保存: {result['radar_chart_path']}")
         
         print("\n" + "=" * 80)
+# ============================================================================
+# 便捷函数：用于 Django 集成
+# ============================================================================
+
+# 全局单例实例
+_predictor_instance = None
+
+def get_predictor():
+    """获取预测器单例"""
+    global _predictor_instance
+    if _predictor_instance is None:
+        _predictor_instance = PetHealthPredictor()
+    return _predictor_instance
+
+def predict_complete(ph_value, inflammation_level, occult_blood, age, bristol_score):
+    """
+    便捷预测函数（用于 Django 后端调用）
+    
+    参数:
+        ph_value: pH值
+        inflammation_level: 炎症水平
+        occult_blood: 隐血（0/1）
+        age: 年龄
+        bristol_score: 布里斯托分型
+        
+    返回:
+        dict: 包含完整预测结果的字典
+    """
+    predictor = get_predictor()
+    return predictor.predict_complete(
+        ph_value=ph_value,
+        inflammation_level=inflammation_level,
+        occult_blood=occult_blood,
+        age=age,
+        bristol_score=bristol_score,
+        generate_radar=True
+    )
+
+# 初始化预测器（导入时自动加载模型）
+print("正在初始化宠物肠道健康预测系统...")
+_predictor_instance = PetHealthPredictor()

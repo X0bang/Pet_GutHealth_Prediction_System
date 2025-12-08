@@ -1,87 +1,76 @@
+"""
+Predictions App - Views
+预测评估 API 视图
+"""
+
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.db.models import Count, Q
-from .models import Prediction
-from .serializers import PredictionSerializer, PredictionInputSerializer
-from pets.models import Pet
-from ml_service import predictor_service
-import logging
+from rest_framework.permissions import IsAuthenticated
+from django.db.models import Count, Avg
 
-logger = logging.getLogger(__name__)
+from .models import Prediction
+from .serializers import PredictionSerializer, PredictionCreateSerializer
+from .ml_service import MLService
+
 
 class PredictionViewSet(viewsets.ReadOnlyModelViewSet):
-    """预测管理 ViewSet"""
+    """
+    预测记录视图集
+    只读操作（列表、详情）
+    """
     
     serializer_class = PredictionSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         """只返回当前用户的预测记录"""
-        return Prediction.objects.filter(user=self.request.user).select_related('pet')
+        return Prediction.objects.filter(user=self.request.user).order_by('-created_at')
     
     @action(detail=False, methods=['post'])
     def predict(self, request):
         """
         执行预测
         POST /api/predictions/predict/
-        """
-        # 验证输入
-        input_serializer = PredictionInputSerializer(data=request.data)
-        input_serializer.is_valid(raise_exception=True)
         
+        参数：
+        - pet_id: 宠物ID（可选）
+        - ph_value: pH值
+        - inflammation_level: 炎症水平
+        - occult_blood: 隐血（0/1）
+        - age: 年龄
+        - bristol_score: 布里斯托分型
+        """
         try:
-            # 获取宠物（如果提供了 pet_id）
-            pet = None
-            pet_id = input_serializer.validated_data.get('pet_id')
-            if pet_id:
-                try:
-                    pet = Pet.objects.get(id=pet_id, user=request.user)
-                except Pet.DoesNotExist:
-                    return Response({
-                        'success': False,
-                        'message': '宠物不存在或不属于当前用户'
-                    }, status=status.HTTP_400_BAD_REQUEST)
+            # 验证输入数据
+            serializer = PredictionCreateSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
             
-            # 调用模型服务
-            logger.info(f"用户 {request.user.username} 开始预测")
-            result = predictor_service.predict(input_serializer.validated_data)
+            # 获取预测服务
+            ml_service = MLService()
             
-            # 保存到数据库
-            prediction = Prediction.objects.create(
+            # 执行预测
+            result = ml_service.predict(
+                pet_id=serializer.validated_data.get('pet_id'),
                 user=request.user,
-                pet=pet,
-                ph_value=input_serializer.validated_data['ph_value'],
-                inflammation_level=input_serializer.validated_data['inflammation_level'],
-                occult_blood=input_serializer.validated_data['occult_blood'],
-                age=input_serializer.validated_data['age'],
-                bristol_score=input_serializer.validated_data['bristol_score'],
-                classification_type=result['classification']['type'],
-                classification_chinese=result['classification']['type_chinese'],
-                confidence=result['classification']['confidence'],
-                digestive_power=result['scores_5d']['digestive_power'],
-                immunity=result['scores_5d']['immunity'],
-                mucosal_integrity=result['scores_5d']['mucosal_integrity'],
-                bowel_regularity=result['scores_5d']['bowel_regularity'],
-                microbiota_diversity=result['scores_5d']['microbiota_diversity'],
-                overall_score=result['overall_score'],
-                recommendations=result['recommendations'],
-                radar_chart=f"radar_charts/{result['radar_chart_filename']}"
+                ph_value=serializer.validated_data['ph_value'],
+                inflammation_level=serializer.validated_data['inflammation_level'],
+                occult_blood=serializer.validated_data['occult_blood'],
+                age=serializer.validated_data['age'],
+                bristol_score=serializer.validated_data['bristol_score']
             )
             
-            logger.info(f"预测完成，ID: {prediction.id}")
+            # 返回预测结果
+            prediction = result['prediction']
+            prediction_serializer = PredictionSerializer(prediction)
             
-            # 返回结果
-            serializer = PredictionSerializer(prediction)
             return Response({
                 'success': True,
                 'message': '预测成功',
-                'data': serializer.data
-            }, status=status.HTTP_201_CREATED)
+                'data': prediction_serializer.data
+            })
             
         except Exception as e:
-            logger.error(f"预测失败: {str(e)}", exc_info=True)
             return Response({
                 'success': False,
                 'message': f'预测失败: {str(e)}'
@@ -93,39 +82,144 @@ class PredictionViewSet(viewsets.ReadOnlyModelViewSet):
         获取统计数据
         GET /api/predictions/statistics/
         """
-        predictions = self.get_queryset()
+        queryset = self.get_queryset()
         
         # 基本统计
-        total_count = predictions.count()
+        total_predictions = queryset.count()
         
-        # 分类统计
-        classification_stats = predictions.values('classification_chinese').annotate(
-            count=Count('id')
-        ).order_by('-count')
+        # 分类分布
+        classification_distribution = list(
+            queryset.values('classification_chinese')
+            .annotate(count=Count('id'))
+            .order_by('-count')
+        )
         
-        # 平均评分
-        from django.db.models import Avg
-        avg_scores = predictions.aggregate(
+        # 平均分数
+        avg_scores = queryset.aggregate(
+            avg_overall=Avg('overall_score'),
             avg_digestive=Avg('digestive_power'),
             avg_immunity=Avg('immunity'),
             avg_mucosal=Avg('mucosal_integrity'),
             avg_bowel=Avg('bowel_regularity'),
             avg_microbiota=Avg('microbiota_diversity'),
-            avg_overall=Avg('overall_score')
         )
         
         return Response({
             'success': True,
             'data': {
-                'total_predictions': total_count,
-                'classification_distribution': list(classification_stats),
-                'average_scores': {
-                    'digestive_power': round(avg_scores['avg_digestive'] or 0, 2),
-                    'immunity': round(avg_scores['avg_immunity'] or 0, 2),
-                    'mucosal_integrity': round(avg_scores['avg_mucosal'] or 0, 2),
-                    'bowel_regularity': round(avg_scores['avg_bowel'] or 0, 2),
-                    'microbiota_diversity': round(avg_scores['avg_microbiota'] or 0, 2),
-                    'overall': round(avg_scores['avg_overall'] or 0, 2)
-                }
+                'total_predictions': total_predictions,
+                'classification_distribution': classification_distribution,
+                'average_scores': avg_scores,
             }
+        })
+    
+    @action(detail=False, methods=['get'])
+    def by_pet(self, request):
+        """
+        按宠物查询预测历史
+        GET /api/predictions/by_pet/?pet_id=1
+        """
+        pet_id = request.query_params.get('pet_id')
+        
+        if not pet_id:
+            return Response({
+                'success': False,
+                'message': '缺少 pet_id 参数'
+            }, status=400)
+        
+        predictions = self.get_queryset().filter(pet_id=pet_id).order_by('-created_at')
+        serializer = self.get_serializer(predictions, many=True)
+        
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def pet_statistics(self, request):
+        """
+        获取某个宠物的统计数据
+        GET /api/predictions/pet_statistics/?pet_id=1
+        """
+        pet_id = request.query_params.get('pet_id')
+        
+        if not pet_id:
+            return Response({
+                'success': False,
+                'message': '缺少 pet_id 参数'
+            }, status=400)
+        
+        predictions = self.get_queryset().filter(pet_id=pet_id)
+        
+        if not predictions.exists():
+            return Response({
+                'success': True,
+                'data': {
+                    'total_predictions': 0,
+                    'classification_distribution': [],
+                    'average_scores': None,
+                    'trend': []
+                }
+            })
+        
+        # 统计数据
+        stats = {
+            'total_predictions': predictions.count(),
+            'classification_distribution': list(
+                predictions.values('classification_chinese')
+                .annotate(count=Count('id'))
+                .order_by('-count')
+            ),
+            'average_scores': {
+                'digestive_power': predictions.aggregate(Avg('digestive_power'))['digestive_power__avg'],
+                'immunity': predictions.aggregate(Avg('immunity'))['immunity__avg'],
+                'mucosal_integrity': predictions.aggregate(Avg('mucosal_integrity'))['mucosal_integrity__avg'],
+                'bowel_regularity': predictions.aggregate(Avg('bowel_regularity'))['bowel_regularity__avg'],
+                'microbiota_diversity': predictions.aggregate(Avg('microbiota_diversity'))['microbiota_diversity__avg'],
+                'overall': predictions.aggregate(Avg('overall_score'))['overall_score__avg'],
+            },
+            'trend': list(
+                predictions.order_by('created_at')
+                .values('created_at', 'overall_score', 'classification_chinese')[:10]
+            )
+        }
+        
+        return Response({
+            'success': True,
+            'data': stats
+        })
+    
+    @action(detail=False, methods=['get'])
+    def my_pets_summary(self, request):
+        """
+        获取我所有宠物的健康摘要
+        GET /api/predictions/my_pets_summary/
+        """
+        from pets.models import Pet
+        
+        pets = Pet.objects.filter(user=request.user)
+        summary = []
+        
+        for pet in pets:
+            latest_prediction = self.get_queryset().filter(pet=pet).order_by('-created_at').first()
+            prediction_count = self.get_queryset().filter(pet=pet).count()
+            
+            summary.append({
+                'pet': {
+                    'id': pet.id,
+                    'name': pet.name,
+                    'breed': pet.breed,
+                    'age': pet.age,
+                },
+                'prediction_count': prediction_count,
+                'latest_prediction': {
+                    'classification_chinese': latest_prediction.classification_chinese if latest_prediction else None,
+                    'overall_score': latest_prediction.overall_score if latest_prediction else None,
+                    'created_at': latest_prediction.created_at if latest_prediction else None,
+                } if latest_prediction else None
+            })
+        
+        return Response({
+            'success': True,
+            'data': summary
         })

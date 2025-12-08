@@ -14,16 +14,14 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  // Basic Authentication（使用后端的 BasicAuthentication）
-  withCredentials: false, // 不使用 cookies
+  withCredentials: false,
 });
 
-// 设置认证信息
+// 认证信息存储
 let authCredentials = null;
 
 export const setAuth = (username, password) => {
   authCredentials = { username, password };
-  // 保存到 localStorage
   localStorage.setItem('auth', JSON.stringify(authCredentials));
 };
 
@@ -62,7 +60,6 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // 认证失败，清除认证信息
       clearAuth();
       window.location.href = '/login';
     }
@@ -76,12 +73,9 @@ api.interceptors.response.use(
 
 /**
  * 用户登录
- * @param {string} username 用户名
- * @param {string} password 密码
  */
 export const login = async (username, password) => {
   try {
-    // 先测试认证是否有效
     const token = btoa(`${username}:${password}`);
     const response = await axios.get(`${API_BASE_URL}/api/auth/check/`, {
       headers: {
@@ -89,7 +83,6 @@ export const login = async (username, password) => {
       }
     });
     
-    // 认证成功，保存凭据
     setAuth(username, password);
     
     return {
@@ -98,6 +91,18 @@ export const login = async (username, password) => {
     };
   } catch (error) {
     throw new Error('用户名或密码错误');
+  }
+};
+
+/**
+ * 用户注册
+ */
+export const register = async (userData) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/api/auth/register/`, userData);
+    return response.data;
+  } catch (error) {
+    throw error.response?.data || { message: '注册失败' };
   }
 };
 
@@ -158,7 +163,6 @@ export const deletePet = async (petId) => {
 
 /**
  * 执行预测
- * @param {Object} predictionData 预测参数
  */
 export const predict = async (predictionData) => {
   const response = await api.post('/api/predictions/predict/', predictionData);
@@ -167,8 +171,6 @@ export const predict = async (predictionData) => {
 
 /**
  * 获取预测历史
- * @param {number} page 页码
- * @param {number} pageSize 每页数量
  */
 export const getPredictions = async (page = 1, pageSize = 20) => {
   const response = await api.get('/api/predictions/', {
@@ -179,7 +181,6 @@ export const getPredictions = async (page = 1, pageSize = 20) => {
 
 /**
  * 获取单个预测详情
- * @param {number} predictionId 预测ID
  */
 export const getPredictionDetail = async (predictionId) => {
   const response = await api.get(`/api/predictions/${predictionId}/`);
@@ -191,6 +192,34 @@ export const getPredictionDetail = async (predictionId) => {
  */
 export const getStatistics = async () => {
   const response = await api.get('/api/predictions/statistics/');
+  return response.data;
+};
+
+// ============================================================================
+// 宠物健康数据查询 API
+// ============================================================================
+
+/**
+ * 获取指定宠物的预测历史
+ */
+export const getPetPredictions = async (petId) => {
+  const response = await api.get(`/api/predictions/by_pet/?pet_id=${petId}`);
+  return response.data;
+};
+
+/**
+ * 获取指定宠物的统计数据
+ */
+export const getPetStatistics = async (petId) => {
+  const response = await api.get(`/api/predictions/pet_statistics/?pet_id=${petId}`);
+  return response.data;
+};
+
+/**
+ * 获取我所有宠物的健康摘要
+ */
+export const getMyPetsSummary = async () => {
+  const response = await api.get(`/api/predictions/my_pets_summary/`);
   return response.data;
 };
 

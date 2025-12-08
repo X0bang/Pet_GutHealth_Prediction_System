@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Container,
   Paper,
@@ -22,12 +22,11 @@ const Login = () => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       await login(formData.username, formData.password);
       navigate('/');
     } catch (err) {
-      setError(err.message ||'登录失败');
+      setError(err.message || '登录失败');
     } finally {
       setLoading(false);
     }
@@ -71,6 +70,7 @@ const Login = () => {
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               required
             />
+            
             <Button
               type="submit"
               fullWidth
@@ -81,9 +81,19 @@ const Login = () => {
             >
               {loading ? '登录中...' : '登录'}
             </Button>
+
             <Typography variant="caption" display="block" sx={{ mt: 2, textAlign: 'center' }}>
               测试账号: test1 / test123
             </Typography>
+
+            <Box sx={{ mt: 2, textAlign: 'center' }}>
+              <Typography variant="body2">
+                还没有账号？
+                <Link to="/register" style={{ marginLeft: 8, textDecoration: 'none', color: '#9c27b0' }}>
+                  立即注册
+                </Link>
+              </Typography>
+            </Box>
           </Box>
         </Paper>
       </Container>

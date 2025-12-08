@@ -7,7 +7,8 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from django.contrib.auth import authenticate, login, logout
+from rest_framework.decorators import api_view, permission_classes
+from django.contrib.auth import authenticate, login, logout, get_user_model
 from .serializers import UserSerializer, LoginSerializer
 
 
@@ -17,7 +18,7 @@ class LoginView(APIView):
     POST /api/auth/login/
     """
     
-    permission_classes = [AllowAny]  # 允许未认证用户访问
+    permission_classes = [AllowAny]
     
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -26,11 +27,9 @@ class LoginView(APIView):
         username = serializer.validated_data['username']
         password = serializer.validated_data['password']
         
-        # Django 认证
         user = authenticate(request, username=username, password=password)
         
         if user is not None:
-            # 登录成功，创建 session
             login(request, user)
             
             return Response({
@@ -97,3 +96,70 @@ class CheckAuthView(APIView):
             return Response({
                 'authenticated': False
             })
+
+
+# ============================================================================
+# 用户注册
+# ============================================================================
+
+User = get_user_model()
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def register(request):
+    """
+    用户注册
+    POST /api/auth/register/
+    """
+    try:
+        username = request.data.get('username')
+        email = request.data.get('email')
+        password = request.data.get('password')
+        phone = request.data.get('phone', '')
+        
+        # 验证必填字段
+        if not all([username, email, password]):
+            return Response({
+                'success': False,
+                'message': '用户名、邮箱和密码不能为空'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查用户名是否已存在
+        if User.objects.filter(username=username).exists():
+            return Response({
+                'success': False,
+                'message': '用户名已存在'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查邮箱是否已存在
+        if User.objects.filter(email=email).exists():
+            return Response({
+                'success': False,
+                'message': '邮箱已被注册'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 创建用户
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            phone=phone
+        )
+        
+        return Response({
+            'success': True,
+            'message': '注册成功',
+            'data': {
+                'user': {
+                    'id': user.id,
+                    'username': user.username,
+                    'email': user.email,
+                }
+            }
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response({
+            'success': False,
+            'message': f'注册失败: {str(e)}'
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
